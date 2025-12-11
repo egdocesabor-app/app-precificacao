@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EGDoce Sabor V10.2</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        /* VISUAL */
+        :root { --primary: #B71C1C; --dark: #222; --bg: #f4f7f6; }
+        body { font-family: sans-serif; background: var(--bg); margin: 0; padding-bottom: 120px; }
+
+        /* CABEÇALHO COM LOGO */
+        .header { background: white; padding: 15px; text-align: center; border-bottom: 1px solid #ddd; }
+        .logo { 
+            max-height: 80px; /* Tamanho da Logo */
+            width: auto; 
+            margin: 0 auto 5px auto; 
+            display: block; 
+        }
+        h1 { margin: 0; color: var(--primary); font-size: 20px; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* NAVEGAÇÃO */
+        .nav { display: flex; background: var(--primary); position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        .nav button { flex: 1; padding: 15px 0; background: none; border: none; color: #ffcccc; font-weight: bold; font-size: 11px; text-transform: uppercase; }
+        .nav button.ativo { color: white; background: rgba(0,0,0,0.2); border-bottom: 4px solid white; }
+
+        /* PÁGINAS */
+        .page { display: none; padding: 15px; }
+        #page1 { display: block; }
+
+        .card { background: white; padding: 15px; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        input, select { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 16px; }
+        label { font-size: 12px; font-weight: bold; color: #555; display: block; margin-bottom: 3px; }
+        .input-destaque { border: 2px solid var(--primary); background-color: #fff8f8; font-weight: bold; }
+
+        /* BOTÕES */
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 5px; color: white; font-weight: bold; margin-bottom: 5px; font-size: 14px; }
+        .btn-green { background: var(--primary); }
+        .btn-blue { background: #0277BD; }
+        .btn-orange { background: #F9A825; }
+        .btn-gray { background: #455A64; }
+        .btn-red { background: #D32F2F; width: auto; padding: 5px 15px; }
+
+        /* RODAPÉ */
+        .footer-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: #222; color: white; padding: 10px; border-radius: 15px 15px 0 0; z-index: 999; box-sizing: border-box; }
+        .row { display: flex; justify-content: space-between; align-items: flex-end; }
+        .big-price { font-size: 20px; color: #00E676; font-weight: bold; }
+        
+        /* PDF */
+        #print-area { display: none; padding: 30px; background: white; color: black; font-family: serif; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+        th, td { border-bottom: 1px solid #ddd; padding: 5px; text-align: left; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <img src="logo.png" class="logo" alt="Logo EGDoce Sabor">
+        <h1>EGDoce Sabor</h1>
+    </div>
+
+    <div class="nav">
+        <button id="btn-nav-1" class="ativo" onclick="mudarAba(1)">1. PRODUÇÃO</button>
+        <button id="btn-nav-2" onclick="mudarAba(2)">2. EMBALAGEM</button>
+        <button id="btn-nav-3" onclick="mudarAba(3)">3. FINALIZAR</button>
+    </div>
+
+    <div id="page1" class="page">
+        <div class="card" style="border-left: 5px solid var(--primary);">
+            <h3 style="margin-top:0; color:var(--primary);">📦 Produto</h3>
+            <label>Nome do Produto</label>
+            <input type="text" id="prodNome" class="input-destaque" placeholder="Ex: Bolo de Chocolate">
+            <label>Descrição</label>
+            <input type="text" id="prodDesc" placeholder="Ex: Aro 20">
+        </div>
+
+        <div class="card">
+            <h3>Ingredientes</h3>
+            <label>Nome</label>
+            <input type="text" id="ingNome" placeholder="Ex: Farinha">
+            <div style="display:flex; gap:10px;">
+                <div style="flex:1"><label>Preço (R$)</label><input type="number" id="ingPreco" placeholder="0.00"></div>
+                <div style="flex:1"><label>Emb.Total</label><input type="number" id="ingTotal" placeholder="1000"></div>
+            </div>
+            <label>Qtd Usada (g/ml)</label>
+            <div style="display:flex; gap:10px;">
+                <input type="number" id="ingUsada" placeholder="0" style="flex:2">
+                <button class="btn btn-green" onclick="adicionarItem()" style="flex:1">➕ ADD</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Lista de Materiais</h3>
+            <div id="lista" style="font-size:14px; color:#666; text-align:center;">Vazio</div>
+            <p style="text-align:right; font-weight:bold;">Subtotal: <span id="subtotal">R$ 0,00</span></p>
+        </div>
+    </div>
+
+    <div id="page2" class="page">
+        <div class="card">
+            <h3>🎁 Embalagens</h3>
+            <label>Caixa (R$)</label>
+            <input type="number" id="custoCaixa" placeholder="0.00" oninput="calcular()">
+            
+            <label>Cake Board (R$)</label>
+            <input type="number" id="custoBoard" placeholder="0.00" oninput="calcular()">
+
+            <label>Fitas/Adesivos (R$)</label>
+            <input type="number" id="custoOutros" placeholder="0.00" oninput="calcular()">
+        </div>
+
+        <div class="card">
+            <h3>🚚 Entrega</h3>
+            <label>Taxa de Entrega (R$)</label>
+            <input type="number" id="custoEntrega" placeholder="0.00" oninput="calcular()">
+        </div>
+
+        <div class="card">
+            <h3>🔥 Custos Invisíveis</h3>
+            <label>Gás, Luz, Água (% sobre ingredientes)</label>
+            <div style="display:flex; gap:10px; align-items:center;">
+                <input type="number" id="taxa" value="20" style="width:80px;" oninput="calcular()">
+                <span>% Recomendado: 20%</span>
+            </div>
+            <p style="text-align:right;">Valor: <strong id="valorInvisivel">R$ 0,00</strong></p>
+        </div>
+    </div>
+
+    <div id="page3" class="page">
+        <div class="card" style="border-left:5px solid #B71C1C;">
+            <h3>Resumo</h3>
+            <p><strong>Produto:</strong> <span id="resumoNome">...</span></p>
+            <hr>
+            <label>Rendimento</label>
+            <input type="number" id="rendimento" value="1" oninput="calcular()">
+            <label>Margem de Lucro</label>
+            <select id="margem" onchange="calcular()">
+                <option value="50">50%</option>
+                <option value="100" selected>100% (x2)</option>
+                <option value="150">150%</option>
+                <option value="200">200% (x3)</option>
+                <option value="300">300% (x4)</option>
+            </select>
+        </div>
+
+        <div style="display:flex; gap:5px;">
+            <button class="btn btn-blue" onclick="salvar()" style="flex:1">SALVAR</button>
+            <button class="btn btn-orange" onclick="abrirLista()" style="flex:1">ABRIR</button>
+        </div>
+        <button class="btn btn-gray" onclick="gerarPDF()">📄 PDF ORDEM DE PRODUÇÃO</button>
+    </div>
+
+    <div class="footer-bar">
+        <div class="row">
+            <div><small style="color:#aaa;">Custo Unit.</small><div id="txtCustoUnit" style="font-weight:bold;">R$ 0,00</div></div>
+            <div style="text-align:right;"><small style="color:#aaa;">Venda Sugerida</small><div class="big-price" id="txtVenda">R$ 0,00</div></div>
+        </div>
+    </div>
+
+    <div id="print-area">
+        <center>
+            <img src="logo.png" style="height:80px; margin-bottom:10px;">
+            <h2 style="color:#B71C1C; margin:0;">FICHA TÉCNICA DE PRODUÇÃO</h2>
+            <h3 style="margin:5px 0; color:#555;">EGDoce Sabor</h3>
+        </center>
+        <div style="border:2px solid #ddd; padding:10px; margin:15px 0; background:#f9f9f9;">
+            <p><strong>PRODUTO:</strong> <span id="pdf-nome-prod"></span></p>
+            <p><strong>DESCRIÇÃO:</strong> <span id="pdf-desc-prod"></span></p>
+        </div>
+        
+        <h4>1. MATERIAIS</h4>
+        <table id="pdf-tabela"></table>
+
+        <h4>2. CUSTOS EXTRAS & EMBALAGEM</h4>
+        <table style="width:100%; font-size:12px;">
+            <tr><td>Custos Invisíveis (Gás/Luz)</td><td align="right" id="pdf-invisivel">R$ 0,00</td></tr>
+            <tr><td>Caixa</td><td align="right" id="pdf-caixa">R$ 0,00</td></tr>
+            <tr><td>Cake Board</td><td align="right" id="pdf-board">R$ 0,00</td></tr>
+            <tr><td>Entrega</td><td align="right" id="pdf-entrega">R$ 0,00</td></tr>
+        </table>
+        
+        <div style="background:#eee; padding:15px; margin-top:20px;">
+            <p><strong>Custo Total:</strong> <span style="float:right" id="pdf-total">R$ 0,00</span></p>
+            <p><strong>Rendimento:</strong> <span style="float:right" id="pdf-rend">1</span></p>
+            <hr>
+            <h3>PREÇO DE VENDA: <span style="float:right; color:#B71C1C;" id="pdf-venda">R$ 0,00</span></h3>
+            <small style="display:block; text-align:right;">(Margem: <span id="pdf-margem-txt"></span>)</small>
+        </div>
+        <center><small style="color:#999; display:block; margin-top:30px;">EGDoce Sabor System</small></center>
+    </div>
+
+    <div id="modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:2000;">
+        <div style="background:white; margin:20% auto; padding:20px; width:85%; border-radius:10px;">
+            <h3>Salvos</h3>
+            <div id="lista-salvas"></div>
+            <button class="btn btn-red" style="width:100%; margin-top:10px;" onclick="document.getElementById('modal').style.display='none'">Fechar</button>
+        </div>
+    </div>
+
+    <script>
+        function mudarAba(numero) {
+            let p1 = document.getElementById('page1');
+            let p2 = document.getElementById('page2');
+            let p3 = document.getElementById('page3');
+            if(!p1 || !p2 || !p3) return;
+
+            p1.style.display = 'none';
+            p2.style.display = 'none';
+            p3.style.display = 'none';
+            
+            document.getElementById('btn-nav-1').classList.remove('ativo');
+            document.getElementById('btn-nav-2').classList.remove('ativo');
+            document.getElementById('btn-nav-3').classList.remove('ativo');
+
+            document.getElementById('page' + numero).style.display = 'block';
+            document.getElementById('btn-nav-' + numero).classList.add('ativo');
+        }
+
+        let itens = [];
+
+        function adicionarItem() {
+            let nome = document.getElementById('ingNome').value;
+            let preco = parseFloat(document.getElementById('ingPreco').value);
+            let total = parseFloat(document.getElementById('ingTotal').value);
+            let usada = parseFloat(document.getElementById('ingUsada').value);
+            if(!nome || !preco || !total || !usada) { alert("Preencha todos os campos do ingrediente!"); return; }
+            let custo = (preco / total) * usada;
+            itens.push({ nome, custo });
+            document.getElementById('ingNome').value = ""; 
+            document.getElementById('ingUsada').value = "";
+            document.getElementById('ingNome').focus();
+            calcular();
+        }
+
+        function remover(i) { itens.splice(i, 1); calcular(); }
+
+        function calcular() {
+            let prodNome = document.getElementById('prodNome').value;
+            let elResumo = document.getElementById('resumoNome');
+            if(elResumo) elResumo.innerText = prodNome || "...";
+
+            let subtotal = itens.reduce((acc, i) => acc + i.custo, 0);
+            
+            let taxa = parseFloat(document.getElementById('taxa').value) || 0;
+            let custoInvisivel = subtotal * (taxa/100);
+            document.getElementById('valorInvisivel').innerText = "R$ " + custoInvisivel.toFixed(2);
+
+            let caixa = parseFloat(document.getElementById('custoCaixa').value) || 0;
+            let board = parseFloat(document.getElementById('custoBoard').value) || 0;
+            let outros = parseFloat(document.getElementById('custoOutros').value) || 0;
+            let entrega = parseFloat(document.getElementById('custoEntrega').value) || 0;
+            let totalEmbalagem = caixa + board + outros + entrega;
+
+            let totalGeral = subtotal + custoInvisivel + totalEmbalagem;
+            let rend = parseFloat(document.getElementById('rendimento').value) || 1;
+            if(rend < 1) rend = 1;
+            let unitario = totalGeral / rend;
+
+            let margem = parseFloat(document.getElementById('margem').value) || 100;
+            let venda = unitario * (1 + (margem/100));
+
+            document.getElementById('subtotal').innerText = "R$ " + subtotal.toFixed(2);
+            document.getElementById('txtCustoUnit').innerText = "R$ " + unitario.toFixed(2);
+            document.getElementById('txtVenda').innerText = "R$ " + venda.toFixed(2);
+
+            let div = document.getElementById('lista'); 
+            div.innerHTML = "";
+            if(itens.length === 0) div.innerHTML = "Vazio";
+            itens.forEach((it, i) => {
+                div.innerHTML += `<div style="display:flex; justify-content:space-between; border-bottom:1px solid #eee; padding:5px;"><span>${it.nome}</span><span>R$ ${it.custo.toFixed(2)} <b style="color:red; margin-left:10px;" onclick="remover(${i})">X</b></span></div>`;
+            });
+        }
+
+        function salvar() {
+            let prodNome = document.getElementById('prodNome').value;
+            if(!prodNome) { alert("Nome do Produto obrigatório (Aba 1)!"); mudarAba(1); return; }
+            
+            let dados = {
+                prodNome, prodDesc: document.getElementById('prodDesc').value, itens,
+                caixa: document.getElementById('custoCaixa').value,
+                board: document.getElementById('custoBoard').value,
+                outros: document.getElementById('custoOutros').value,
+                entrega: document.getElementById('custoEntrega').value,
+                taxa: document.getElementById('taxa').value,
+                rend: document.getElementById('rendimento').value,
+                margem: document.getElementById('margem').value
+            };
+            let db = JSON.parse(localStorage.getItem('egdoce_v10') || "[]");
+            let idx = db.findIndex(r => r.prodNome === prodNome);
+            if(idx >= 0) db[idx] = dados; else db.push(dados);
+            localStorage.setItem('egdoce_v10', JSON.stringify(db));
+            alert("Salvo com sucesso!");
+        }
+
+        function abrirLista() {
+            let db = JSON.parse(localStorage.getItem('egdoce_v10') || "[]");
+            let div = document.getElementById('lista-salvas'); div.innerHTML = "";
+            if(db.length==0) div.innerHTML = "Nada salvo.";
+            db.forEach((r, i) => {
+                div.innerHTML += `<div style="background:#f9f9f9; padding:10px; margin-bottom:5px; display:flex; justify-content:space-between;"><span onclick="carregar(${i})"><b>${r.prodNome}</b></span><span onclick="deletar(${i})" style="color:red;">X</span></div>`;
+            });
+            document.getElementById('modal').style.display = 'block';
+        }
+
+        function carregar(i) {
+            let r = JSON.parse(localStorage.getItem('egdoce_v10'))[i];
+            itens = r.itens;
+            document.getElementById('prodNome').value = r.prodNome;
+            document.getElementById('prodDesc').value = r.prodDesc;
+            document.getElementById('custoCaixa').value = r.caixa;
+            document.getElementById('custoBoard').value = r.board;
+            document.getElementById('custoOutros').value = r.outros;
+            document.getElementById('custoEntrega').value = r.entrega;
+            document.getElementById('taxa').value = r.taxa;
+            document.getElementById('rendimento').value = r.rend;
+            document.getElementById('margem').value = r.margem;
+            calcular();
+            document.getElementById('modal').style.display = 'none';
+            mudarAba(3);
+        }
+
+        function deletar(i) {
+            let db = JSON.parse(localStorage.getItem('egdoce_v10'));
+            db.splice(i, 1);
+            localStorage.setItem('egdoce_v10', JSON.stringify(db));
+            abrirLista();
+        }
+
+        function gerarPDF() {
+            calcular();
+            document.getElementById('pdf-nome-prod').innerText = document.getElementById('prodNome').value;
+            document.getElementById('pdf-desc-prod').innerText = document.getElementById('prodDesc').value;
+            
+            let tab = document.getElementById('pdf-tabela'); tab.innerHTML = "";
+            itens.forEach(i => tab.innerHTML += `<tr><td>${i.nome}</td><td align="right">R$ ${i.custo.toFixed(2)}</td></tr>`);
+
+            document.getElementById('pdf-invisivel').innerText = document.getElementById('valorInvisivel').innerText;
+            document.getElementById('pdf-caixa').innerText = "R$ " + (parseFloat(document.getElementById('custoCaixa').value)||0).toFixed(2);
+            document.getElementById('pdf-board').innerText = "R$ " + (parseFloat(document.getElementById('custoBoard').value)||0).toFixed(2);
+            document.getElementById('pdf-entrega').innerText = "R$ " + (parseFloat(document.getElementById('custoEntrega').value)||0).toFixed(2);
+
+            let sub = itens.reduce((a,b)=>a+b.custo,0);
+            let inv = parseFloat(document.getElementById('valorInvisivel').innerText.replace("R$ ",""));
+            let emb = (parseFloat(document.getElementById('custoCaixa').value)||0) + (parseFloat(document.getElementById('custoBoard').value)||0) + (parseFloat(document.getElementById('custoOutros').value)||0) + (parseFloat(document.getElementById('custoEntrega').value)||0);
+            
+            document.getElementById('pdf-total').innerText = "R$ " + (sub+inv+emb).toFixed(2);
+            document.getElementById('pdf-rend').innerText = document.getElementById('rendimento').value;
+            document.getElementById('pdf-venda').innerText = document.getElementById('txtVenda').innerText;
+            let sel = document.getElementById('margem');
+            document.getElementById('pdf-margem-txt').innerText = sel.options[sel.selectedIndex].text;
+
+            let el = document.getElementById('print-area'); el.style.display = 'block';
+            let nomeArquivo = document.getElementById('prodNome').value.replace(/\s+/g, '_') + '.pdf';
+            html2pdf().set({margin:0.5, filename: nomeArquivo, html2canvas:{scale:2}}).from(el).save().then(()=>el.style.display='none');
+        }
+
+        window.onload = function() { calcular(); }
+    </script>
+</body>
+</html>
